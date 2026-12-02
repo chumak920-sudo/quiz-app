@@ -1,501 +1,37 @@
-console.log("script.js підключено");
+console.log("script.js підключено (SPA-версія)");
 
-// Знаходимо першу статичну картку історії спроб і видаляємо її програмно
-const staticCard = document.querySelector(".card");
-if (staticCard) {
-  staticCard.remove();
-}
+// ============================================================================
+// КАРТИНКИ ПРОЄКТУ (папка assets/img/)
+// ============================================================================
+const HOME_BANNER_IMAGE = "assets/img/main.png";
 
-// Знаходимо наші елементи на сторінці, щоб JavaScript міг з ними працювати
-const listContainer = document.querySelector("#questions-list");
-const questionsCountElement = document.querySelector("#questions-count");
+const CATEGORY_IMAGES = {
+  "": "assets/img/random.png",   // <--- "Будь-яка категорія"
+  "9": "assets/img/general.png",  // <--- "Загальні знання"
+  "18": "assets/img/cs.png", // <--- "Комп'ютерні науки"
+  "22": "assets/img/geography.png", // <--- "Географія"
+  "23": "assets/img/history.png", // <--- "Історія"
+};
 
-// Масив об'єктів питань: кожне питання має свої варіанти (options) та індекс правильної відповіді (correctIndex)
-const quizData = [
-  {
-    question: "Яке місто є столицею Австрії?",
-    options: ["Відень", "Берлін"],
-    correctIndex: 0,
-    answer: "Відень",
-    answered: false,
-    userAnswer: "",
-    isCorrect: false,
-  },
-  {
-    question: "Скільки кольорів у веселці?",
-    options: ["5", "7"],
-    correctIndex: 1,
-    answer: "7",
-    answered: false,
-    userAnswer: "",
-    isCorrect: false,
-  },
-  {
-    question: "Яка планета третя від Сонця?",
-    options: ["Марс", "Земля"],
-    correctIndex: 1,
-    answer: "Земля",
-    answered: false,
-    userAnswer: "",
-    isCorrect: false,
-  },
-];
-
-// Окремий масив для збереження результатів спроб
-const quizResults = [];
-
-// --- Функція рендеру списку питань ---
-// Крок 7 (Практикум 10): Ручний DOM-рендер закоментовано, оскільки відображення списку
-// та підрахунок балів тепер виконує реактивний компонент Vue 3 <quiz-question>.
-/*
-function renderQuestions(questions) {
-  listContainer.innerHTML = "";
-
-  for (const item of questions) {
-    const liItem = document.createElement("li");
-    liItem.setAttribute("data-answer", item.answer);
-
-    if (item.answered) {
-      liItem.classList.add("answered");
-      liItem.textContent = `${item.question} — Відповідь: "${item.userAnswer}" (${item.isCorrect ? "правильно" : "неправильно"})`;
-    } else {
-      liItem.textContent = item.question;
-    }
-
-    listContainer.append(liItem);
-  }
-}
-*/
-
-// Функція обробляє масив питань і перевіряє тестову відповідь користувача
-function checkQuizAnswers() {
-  const userAnswer = "Відень";
-
-  console.log("--- Аналіз питань вікторини ---");
-
-  for (const item of quizData) {
-    console.log(`Питання: ${item.question}`);
-
-    if (userAnswer === item.answer) {
-      console.log("Результат: правильно ✅");
-    } else {
-      console.log("Результат: неправильно ❌");
-    }
-  }
-}
-
-checkQuizAnswers();
-
+// ============================================================================
+// ДОПОМІЖНІ ФУНКЦІЇ
+// ============================================================================
 const calcScorePercent = (correctCount, total) =>
   Math.round((correctCount / total) * 100);
 
-const myScore = calcScorePercent(8, 10);
-console.log(`\nТвій результат: ${myScore}% правильних відповідей!`);
-
-// Початковий рендер списку питань та лічильника (замінено на Vue у Практикумі 10)
-// renderQuestions(quizData);
-// questionsCountElement.textContent = `Кількість питань: ${quizData.length}`;
-
-// --- Обробка подій, форми та валідація ---
-const quizForm = document.querySelector("#quiz-form");
-const radioButtons = quizForm.querySelectorAll('input[name="user-answer"]');
-const nextQuestionBtn = document.querySelector("#next-question-btn");
-const formQuestionText = quizForm.querySelector(".question-text");
-const questionNumberText = document.querySelector(".question-number");
-const progressBarFill = document.querySelector(".progress-bar-fill");
-let currentQuestionIndex = 0;
-
-// Допоміжна функція для скидання зеленої/червоної підсвітки кнопок
-function clearAnswerStyles() {
-  const labels = quizForm.querySelectorAll(".answer-option");
-  labels.forEach((label) => {
-    label.classList.remove("is-correct", "is-incorrect");
-    const indicator = label.querySelector(".status-indicator");
-    if (indicator) {
-      indicator.textContent = "";
-    }
-  });
-}
-
-// Функція виведення поточного питання та його варіантів відповідей у радіокнопки
-function renderCurrentQuestion() {
-  const currentQuestion = quizData[currentQuestionIndex];
-
-  formQuestionText.textContent = currentQuestion.question;
-
-  if (questionNumberText) {
-    questionNumberText.textContent = `Питання ${currentQuestionIndex + 1}/${quizData.length}`;
-  }
-  if (progressBarFill) {
-    const progressPercent = Math.round(
-      ((currentQuestionIndex + 1) / quizData.length) * 100
-    );
-    progressBarFill.style.width = `${progressPercent}%`;
-  }
-
-  // Підставляємо варіанти відповідей поточного питання в радіокнопки
-  radioButtons.forEach((radio, index) => {
-    const optionValue = currentQuestion.options[index];
-    radio.value = optionValue;
-    const label = radio.closest(".answer-option");
-    const answerTextSpan = label.querySelector(".answer-text");
-    if (answerTextSpan) {
-      answerTextSpan.textContent = optionValue;
-    }
-  });
-
-  clearAnswerStyles();
-  quizForm.reset();
-}
-
-// Ініціалізуємо перше питання при завантаженні
-renderCurrentQuestion();
-
-// Обробник відправки форми
-quizForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  clearAnswerStyles();
-
-  let chosenIndex = -1;
-  let userAnswer = "";
-  let chosenLabel = null;
-
-  radioButtons.forEach((radio, index) => {
-    if (radio.checked) {
-      chosenIndex = index;
-      userAnswer = radio.value;
-      chosenLabel = radio.closest(".answer-option");
-    }
-  });
-
-  // Перевіряємо відповідь відносно correctIndex поточного питання
-  const currentQuestion = quizData[currentQuestionIndex];
-  const isCorrect = chosenIndex === currentQuestion.correctIndex;
-  console.log(isCorrect ? "Правильно! ✅" : "Неправильно ❌");
-
-  // Динамічно додаємо зелену або червону підсвітку обраній кнопці
-  if (chosenLabel) {
-    const indicator = chosenLabel.querySelector(".status-indicator");
-    if (isCorrect) {
-      chosenLabel.classList.add("is-correct");
-      if (indicator) indicator.textContent = "✓ Правильно";
-    } else {
-      chosenLabel.classList.add("is-incorrect");
-      if (indicator) indicator.textContent = "✗ Неправильно";
-    }
-  }
-
-  // Зберігаємо результат перевірки для поточного питання та додаємо запис в окремий масив quizResults
-  currentQuestion.answered = true;
-  currentQuestion.userAnswer = userAnswer;
-  currentQuestion.isCorrect = isCorrect;
-
-  quizResults.push({
-    question: currentQuestion.question,
-    answer: userAnswer,
-    isCorrect: isCorrect,
-  });
-
-  // Перемальовуємо список питань та оновлюємо підсумок (замінено на Vue у Практикумі 10)
-  // renderQuestions(quizData);
-  // const answeredCount = quizData.filter((item) => item.answered).length;
-  // questionsCountElement.textContent = `Кількість питань: ${quizData.length} (перевірено: ${answeredCount})`;
-
-  // Очищуємо форму після успішного додавання
-  quizForm.reset();
-});
-
-// --- Додаткова клієнтська валідація ---
-radioButtons.forEach((radio) => {
-  radio.addEventListener("invalid", () => {
-    if (!quizForm.querySelector('input[name="user-answer"]:checked')) {
-      radio.setCustomValidity(
-        "Будь ласка, оберіть один із варіантів відповіді!"
-      );
-    }
-  });
-
-  radio.addEventListener("change", () => {
-    clearAnswerStyles();
-    radioButtons.forEach((btn) => btn.setCustomValidity(""));
-    console.log(`Валідацію пройдено: обрано "${radio.value}"`);
-  });
-});
-
-// --- Друга подія варіанта (click по кнопці «Наступне питання») ---
-nextQuestionBtn.addEventListener("click", () => {
-  currentQuestionIndex = (currentQuestionIndex + 1) % quizData.length;
-  renderCurrentQuestion();
-  console.log(
-    `Переключено на питання: ${quizData[currentQuestionIndex].question}`
-  );
-});
-
-// --- Клієнт для відомого API (Open Trivia Database) ---
-// Крок 2-3: Створюємо async-функцію запиту, виконуємо fetch і чекаємо відповідь
-// Джерело даних: https://opentdb.com/api.php?amount=10&type=multiple
-const API_URL = "https://opentdb.com/api.php?amount=10&type=multiple";
-
-async function loadQuizData() {
-  showLoading(true);
-
-  try {
-    const response = await fetch(API_URL);
-
-    // Перевіряємо HTTP-статус відповіді
-    if (!response.ok) {
-      throw new Error(`Сервер відповів кодом ${response.status}`);
-    }
-
-    // Розбираємо тіло відповіді як JSON
-    const data = await response.json();
-    console.log("Отримані дані з API:", data);
-
-    // Адаптуємо поля results[].question, correct_answer, incorrect_answers
-    // та виводимо отримані дані в DOM через функцію рендеру з практикуму 7
-    const apiQuestions = data.results.map((item) => {
-      const cleanQuestion = decodeHtmlEntities(item.question);
-      const cleanCorrect = decodeHtmlEntities(item.correct_answer);
-      const cleanIncorrect = item.incorrect_answers
-        .map((ans) => decodeHtmlEntities(ans))
-        .join(", ");
-
-      return {
-        question: `${cleanQuestion} (Правильна: ${cleanCorrect} | Неправильні: ${cleanIncorrect})`,
-        answer: cleanCorrect,
-      };
-    });
-
-    // Ручний рендер у #questions-list вимкнено у Практикумі 10, щоб не перезаписувати Vue-компонент
-    // renderQuestions(apiQuestions);
-    // questionsCountElement.textContent = `Кількість питань: ${apiQuestions.length}`;
-  } catch (error) {
-    // Обробляємо помилку (повідомлення на сторінці + деталі в консоль)
-    if (errorMessage) {
-      errorMessage.textContent =
-        "Не вдалося завантажити питання вікторини. Перевірте з'єднання та спробуйте ще раз.";
-      errorMessage.hidden = false;
-    }
-    console.error("Помилка під час завантаження даних з API:", error);
-  } finally {
-    // Вимикаємо стан завантаження в блоці finally незалежно від результату
-    showLoading(false);
-  }
-}
-
-// --- Допоміжні елементи та функції для Кроків 6-7 ---
-const loadingMessage = document.querySelector("#loading-message");
-const errorMessage = document.querySelector("#error-message");
-const reloadBtn = document.querySelector("#reload-btn");
-
-// Розкодування HTML-сутностей (&quot;, &#039;, &amp; тощо) для Кроку 6
 function decodeHtmlEntities(text) {
   const textArea = document.createElement("textarea");
   textArea.innerHTML = text;
   return textArea.value;
 }
 
-// Керування індикатором завантаження для Кроку 7
-function showLoading(isLoading) {
-  if (loadingMessage) {
-    loadingMessage.hidden = !isLoading;
-  }
-  if (reloadBtn) {
-    reloadBtn.disabled = isLoading;
-  }
-  if (isLoading && errorMessage) {
-    errorMessage.hidden = true;
-    errorMessage.textContent = "";
-  }
-}
-
-// Прив'язуємо повторний виклик loadQuizData() до кнопки «Оновити»
-if (reloadBtn) {
-  reloadBtn.addEventListener("click", () => {
-    loadQuizData();
-  });
-}
-
-// Запускаємо завантаження даних при відкритті сторінки
-loadQuizData();
-
-// Переносимо масив питань варіанта та лічильник балів у реактивний стан data()
-const app = Vue.createApp({
-  data() {
-    return {
-      score: 0,
-      questions: [
-        {
-          id: 1,
-          question: "Яке місто є столицею Австрії?",
-          options: ["Відень", "Берлін"],
-          correctIndex: 0,
-          answered: false,
-          userAnswer: "",
-          isCorrect: false,
-        },
-        {
-          id: 2,
-          question: "Скільки кольорів у веселці?",
-          options: ["5", "7"],
-          correctIndex: 1,
-          answered: false,
-          userAnswer: "",
-          isCorrect: false,
-        },
-        {
-          id: 3,
-          question: "Яка планета третя від Сонця?",
-          options: ["Марс", "Земля"],
-          correctIndex: 1,
-          answered: false,
-          userAnswer: "",
-          isCorrect: false,
-        },
-      ],
-    };
-  },
-  // Обробка події answer(selectedIndex) у батьківському компоненті
-  methods: {
-    checkAnswer(questionId, selectedIndex) {
-      const item = this.questions.find((q) => q.id === questionId);
-      if (!item) return;
-
-      // Якщо раніше вже була правильна відповідь, знімаємо попередній бал при перевиборі
-      if (item.answered && item.isCorrect) {
-        this.score--;
-      }
-
-      item.answered = true;
-      item.userAnswer = item.options[selectedIndex];
-      item.isCorrect = selectedIndex === item.correctIndex;
-
-      if (item.isCorrect) {
-        this.score++;
-      }
-    },
-  },
-});
-
-// Окремий компонент QuizQuestion із props, рендером v-for та подією $emit('answer', selectedIndex)
-app.component("quiz-question", {
-  props: ["question", "options", "correctIndex", "answered", "userAnswer", "isCorrect"],
-  emits: ["answer"],
-  template: `
-    <li :class="{ answered: answered }" style="margin-bottom: 12px;">
-      <strong>{{ question }}</strong>
-      <div style="margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-        <button
-          v-for="(option, index) in options"
-          :key="index"
-          type="button"
-          @click="$emit('answer', index)"
-          style="padding: 4px 12px; cursor: pointer;"
-        >
-          {{ option }}
-        </button>
-        <span v-if="answered" :style="{ color: isCorrect ? '#2e7d32' : '#c62828', fontWeight: '600' }">
-          — Відповідь: "{{ userAnswer }}" ({{ isCorrect ? 'правильно ✓' : 'неправильно ✗' }})
-        </span>
-      </div>
-    </li>
-  `,
-});
-
-// Монтуємо Vue-застосунок у секцію списку питань
-app.mount("#vue-quiz-app");
-
-// --- Локальні сховища даних ---
-
-// Модель даних результатів проходжень квізу (id, date, score, total)
-const STORAGE_KEY = "quizResultsStorage";
-const resultsContainer = document.querySelector("#results .cards");
-
-const defaultQuizHistory = [
-  { id: 1, date: "16 вересня", score: 10, total: 10 },
-  { id: 2, date: "17 вересня", score: 9, total: 10 },
-  { id: 3, date: "15 вересня", score: 8, total: 10 },
-];
-
-// Збереження та читання даних із localStorage з обробкою помилок у try/catch
-function saveToLocalStorage(items) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-}
-
-function loadFromLocalStorage() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (error) {
-    console.error("Пошкоджені дані в localStorage:", error);
-    return [];
-  }
-}
-
-// Функція рендеру карток найкращих результатів (сортування за спаданням score)
-function renderResultsHistory(resultsList) {
-  if (!resultsContainer) return;
-  resultsContainer.innerHTML = "";
-
-  const sortedResults = [...resultsList].sort((a, b) => b.score - a.score);
-
-  for (const item of sortedResults) {
-    const card = document.createElement("article");
-    card.classList.add("card");
-    card.innerHTML = `
-      <h3>Спроба: ${item.date}</h3>
-      <p>Результат: <strong>${item.score}/${item.total}</strong> правильних відповідей</p>
-    `;
-    resultsContainer.append(card);
-  }
-}
-
-// Ініціалізуємо початкові дані в localStorage, якщо сховище ще порожнє
-let savedHistory = loadFromLocalStorage();
-if (savedHistory.length === 0) {
-  savedHistory = defaultQuizHistory;
-  saveToLocalStorage(savedHistory);
-}
-renderResultsHistory(savedHistory);
-
-// Прив'язуємо збереження результату до дій користувача (після перевірки відповіді/завершення квізу)
-quizForm.addEventListener("submit", () => {
-  // Рахуємо поточний результат за всіма перевіреними питаннями
-  const answeredQuestions = quizData.filter((q) => q.answered);
-  const currentScore = answeredQuestions.filter((q) => q.isCorrect).length;
-
-  // Коли користувач відповів на всі питання квізу - зберігаємо спробу в localStorage
-  if (answeredQuestions.length === quizData.length) {
-    const currentHistory = loadFromLocalStorage();
-    const nextId =
-      currentHistory.length > 0
-        ? Math.max(...currentHistory.map((item) => item.id)) + 1
-        : 1;
-    const newResult = {
-      id: nextId,
-      date: new Date().toLocaleDateString("uk-UA", {
-        day: "numeric",
-        month: "long",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      score: currentScore,
-      total: quizData.length,
-    };
-
-    currentHistory.push(newResult);
-    saveToLocalStorage(currentHistory);
-    renderResultsHistory(currentHistory);
-    console.log("Результат квізу збережено в localStorage:", newResult);
-  }
-});
-
-// Проєктуємо схему IndexedDB (назва бази "QuizDB", версія 1, сховище "results", keyPath "id", autoIncrement: true)
+// ============================================================================
+// РОБОТА З INDEXEDDB (Сховище результатів "results")
+// ============================================================================
 const DB_NAME = "QuizDB";
 const DB_VERSION = 1;
 const STORE_NAME = "results";
 
-// Реалізуємо openDB() з обробником onupgradeneeded для створення сховища
 function openDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -504,7 +40,6 @@ function openDB() {
       const db = event.target.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
-        console.log(`Об'єктне сховище "${STORE_NAME}" успішно створено.`);
       }
     };
 
@@ -513,7 +48,6 @@ function openDB() {
   });
 }
 
-// Реалізуємо CRUD-функції addItem та getAllItems через транзакції readwrite/readonly
 async function addItem(resultItem) {
   try {
     const db = await openDB();
@@ -543,117 +77,47 @@ async function getAllItems() {
   }
 }
 
-// Виконуємо одноразову міграцію з localStorage у IndexedDB при першому запуску
-async function migrateFromLocalStorage() {
-  const isMigrated = localStorage.getItem("dbMigrated");
-  if (isMigrated) return;
+// Функція рендеру карток результатів (новіші спроби зверху)
+// Універсальна функція рендеру карток результатів у вказаний контейнер
+function renderResultsHistory(resultsList, container, sortMode = "recent") {
+  if (!container) return;
+  container.innerHTML = "";
 
-  try {
-    const localDataRaw = localStorage.getItem("quizResultsStorage");
-    if (localDataRaw) {
-      const localItems = JSON.parse(localDataRaw);
-      const dbItems = await getAllItems();
-
-      if (dbItems.length === 0 && localItems.length > 0) {
-        for (const item of localItems) {
-          // Видаляємо старий ручний id, щоб IndexedDB згенерувала його автоматично через autoIncrement
-          const { id, ...itemWithoutId } = item;
-          await addItem(itemWithoutId);
-        }
-        console.log("Успішна міграція даних із localStorage в IndexedDB!");
-      }
-    }
-    localStorage.setItem("dbMigrated", "true");
-  } catch (error) {
-    console.error("Помилка під час міграції даних:", error);
+  if (resultsList.length === 0) {
+    container.innerHTML = "<p>Результатів поки немає. Пройдіть перший квіз!</p>";
+    return;
   }
-}
 
-// Функція рендеру карток найкращих результатів на сторінці
-function renderResultsHistory(resultsList) {
-  if (!resultsContainer) return;
-  resultsContainer.innerHTML = "";
-
-  const sortedResults = [...resultsList].sort((a, b) => b.score - a.score);
+  // Сортуємо залежно від режиму: за часом (новіші зверху) або за найкращим результатом (у відсотках)
+  const sortedResults = [...resultsList].sort((a, b) => {
+    if (sortMode === "best") {
+      const percentDiff = b.score / b.total - a.score / a.total;
+      return percentDiff !== 0 ? percentDiff : b.score - a.score;
+    }
+    return b.id - a.id; // за замовчуванням: найновіші спроби зверху
+  });
 
   for (const item of sortedResults) {
     const card = document.createElement("article");
     card.classList.add("card");
     card.innerHTML = `
-      <h3>Спроба: ${item.date} (ID: ${item.id})</h3>
+      <h3>Спроба: ${item.date}</h3>
       <p>Результат: <strong>${item.score}/${item.total}</strong> правильних відповідей</p>
+      <a href="#/results/${item.id}" data-link>Детальніше →</a>
     `;
-    resultsContainer.append(card);
+    container.append(card);
   }
 }
 
-// Переводимо первинний рендер на асинхронне читання даних з IndexedDB
-async function initResults() {
-  await migrateFromLocalStorage();
-  const items = await getAllItems();
-  
-  // Якщо база взагалі порожня - додаємо дефолтні спроби для краси
-  if (items.length === 0) {
-    const defaults = [
-      { date: "16 вересня", score: 10, total: 10 },
-      { date: "17 вересня", score: 9, total: 10 },
-      { date: "15 вересня", score: 8, total: 10 },
-    ];
-    for (const d of defaults) {
-      await addItem(d);
-    }
-    renderResultsHistory(await getAllItems());
-  } else {
-    renderResultsHistory(items);
-  }
-}
+// ============================================================================
+// АНІМОВАНИЙ ТАЙМЕР НА CANVAS (requestAnimationFrame)
+// ============================================================================
+let timerCanvas = null;
+let timerCtx = null;
+let timerAnimationId = null;
+let timerStartTime = null;
+let currentTotalTime = 15;
 
-initResults();
-
-// Оновлюємо обробник форми: після завершення квізу зберігаємо результат в IndexedDB та обробляємо помилки
-quizForm.addEventListener("submit", async () => {
-  const answeredQuestions = quizData.filter((q) => q.answered);
-  const currentScore = answeredQuestions.filter((q) => q.isCorrect).length;
-
-  if (answeredQuestions.length === quizData.length) {
-    const newResult = {
-      date: new Date().toLocaleDateString("uk-UA", {
-        day: "numeric",
-        month: "long",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      score: currentScore,
-      total: quizData.length,
-    };
-
-    try {
-      await addItem(newResult);
-      const updatedItems = await getAllItems();
-      renderResultsHistory(updatedItems);
-      console.log("Результат успішно збережено в IndexedDB:", newResult);
-    } catch (error) {
-      // Обробка помилки відкриття/запису бази (наприклад, у режимі приватного перегляду)
-      console.error("IndexedDB недоступна:", error);
-      alert("Не вдалося зберегти результат: сховище IndexedDB заблоковане або недоступне.");
-    }
-  }
-});
-
-// --- Анімований таймер зворотного відліку на Canvas ---
-
-// Отримуємо <canvas> та 2D-контекст для малювання
-const timerCanvas = document.querySelector("#quiz-timer");
-const timerCtx = timerCanvas ? timerCanvas.getContext("2d") : null;
-
-// Функція розрахунку ліміту часу на основі даних масиву quizData
-function getQuestionTimeLimit() {
-  const currentQuestion = quizData[currentQuestionIndex];
-  const optionsCount = currentQuestion ? currentQuestion.options.length : 2;
-  return optionsCount * 5; // 5 секунд на кожен варіант відповіді (для 2 варіантів = 10 с)
-}
-
-// Функція відображення поточного стану таймера через ctx.arc()
 function drawTimer(remainingTime, totalTime) {
   if (!timerCtx || !timerCanvas) return;
 
@@ -662,17 +126,16 @@ function drawTimer(remainingTime, totalTime) {
   const radius = Math.min(centerX, centerY) - 10;
   const progress = Math.max(0, remainingTime / totalTime);
 
-  // Очищуємо полотно перед перемальовуванням кадру
   timerCtx.clearRect(0, 0, timerCanvas.width, timerCanvas.height);
 
-  // Фонове сіре кільце
+  // Фонове кільце
   timerCtx.beginPath();
   timerCtx.arc(centerX, centerY, radius, 0, Math.PI * 2);
   timerCtx.strokeStyle = "#e0e0e0";
   timerCtx.lineWidth = 8;
   timerCtx.stroke();
 
-  // Активна дуга, що зменшується щокадру (починається зверху: -Math.PI / 2)
+  // Активна дуга
   const startAngle = -Math.PI / 2;
   const endAngle = startAngle + Math.PI * 2 * progress;
 
@@ -683,18 +146,13 @@ function drawTimer(remainingTime, totalTime) {
   timerCtx.lineCap = "round";
   timerCtx.stroke();
 
-  // Текст із залишком секунд у центрі кола
+  // Секунди в центрі
   timerCtx.fillStyle = "#222222";
   timerCtx.font = "bold 20px Montserrat, sans-serif";
   timerCtx.textAlign = "center";
   timerCtx.textBaseline = "middle";
   timerCtx.fillText(`${Math.ceil(remainingTime)} с`, centerX, centerY);
 }
-
-// Цикл анімації через requestAnimationFrame
-let timerAnimationId = null;
-let timerStartTime = null;
-let currentTotalTime = getQuestionTimeLimit();
 
 function animateTimer(timestamp) {
   if (!timerStartTime) {
@@ -714,9 +172,9 @@ function animateTimer(timestamp) {
   }
 }
 
-function startTimer() {
+function startTimer(optionsCount = 4) {
   stopTimer();
-  currentTotalTime = getQuestionTimeLimit();
+  currentTotalTime = optionsCount * 4; // 4 секунди на кожен варіант (для 4 варіантів = 16 с)
   timerStartTime = null;
   drawTimer(currentTotalTime, currentTotalTime);
   timerAnimationId = requestAnimationFrame(animateTimer);
@@ -729,28 +187,339 @@ function stopTimer() {
   }
 }
 
-// Запускаємо таймер при відкритті сторінки
-startTimer();
-
-// Прив'язуємо анімацію таймера до реальних дій користувача
-quizForm.addEventListener("submit", () => {
-  stopTimer();
-  console.log("Таймер зупинено після відправки відповіді.");
-});
-
-nextQuestionBtn.addEventListener("click", () => {
-  startTimer();
-  console.log("Таймер перезапущено для нового питання.");
-});
-
-// Коректне завершення анімації при переході на іншу вкладку або закритті сторінки
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    stopTimer();
-    console.log("Вкладку приховано — анімацію зупинено через cancelAnimationFrame.");
-  }
+  if (document.hidden) stopTimer();
 });
 
 window.addEventListener("beforeunload", () => {
   stopTimer();
 });
+
+// ============================================================================
+// SPA-РОУТЕР (hash-based маршрутизація)
+// ============================================================================
+const appContainer = document.querySelector("#app");
+let selectedCategory = "";
+
+// Таблиця маршрутів SPA
+const routes = [
+  { path: "/", view: renderHomeView },
+  { path: "/quiz", view: renderQuizView },
+  { path: "/results", view: renderResultsView },
+  { path: "/results/:id", view: renderResultDetailView },
+];
+
+function matchRoute(path) {
+  const pathParts = path.split("/").filter(Boolean);
+
+  for (const route of routes) {
+    const routeParts = route.path.split("/").filter(Boolean);
+    if (routeParts.length !== pathParts.length) continue;
+
+    const params = {};
+    const isMatch = routeParts.every((part, i) => {
+      if (part.startsWith(":")) {
+        params[part.slice(1)] = pathParts[i];
+        return true;
+      }
+      return part === pathParts[i];
+    });
+
+    if (isMatch) {
+      return { view: route.view, params };
+    }
+  }
+
+  return null;
+}
+
+// 1. Головна сторінка ("/")
+function renderHomeView() {
+  if (!appContainer) return;
+  appContainer.innerHTML = `
+    <div style="background: #ffffff; padding: 32px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); max-width: 700px; margin: 0 auto; text-align: center;">
+      
+    <h2>Ласкаво просимо до Вікторини!</h2>
+
+      <!-- КАРТИНКА НА ГОЛОВНІЙ СТОРІНЦІ -->
+      <img src="${HOME_BANNER_IMAGE}" alt="Головна ілюстрація вікторини" style="border-radius: 12px; margin: 16px 0; max-width: 100%;">
+
+      <p style="margin: 12px 0;">Оберіть категорію питань та натисніть «Почати»:</p>
+
+      <div style="margin-top: 16px; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap;">
+        <select id="spa-category-select" style="padding: 8px 12px; border-radius: 8px;">
+          <option value="">Будь-яка категорія</option>
+          <option value="9" ${selectedCategory === "9" ? "selected" : ""}>Загальні знання</option>
+          <option value="18" ${selectedCategory === "18" ? "selected" : ""}>Комп'ютерні науки</option>
+          <option value="22" ${selectedCategory === "22" ? "selected" : ""}>Географія</option>
+          <option value="23" ${selectedCategory === "23" ? "selected" : ""}>Історія</option>
+        </select>
+        <button type="button" id="spa-start-btn" style="padding: 8px 20px; cursor: pointer;">Почати</button>
+      </div>
+    </div>
+  `;
+
+  const categorySelect = appContainer.querySelector("#spa-category-select");
+  const startBtn = appContainer.querySelector("#spa-start-btn");
+
+  startBtn.addEventListener("click", () => {
+    selectedCategory = categorySelect.value;
+    navigate("/quiz");
+  });
+}
+
+// 2. Сторінка проходження квізу ("/quiz")
+async function renderQuizView() {
+  if (!appContainer) return;
+  stopTimer();
+  appContainer.innerHTML = `
+    <div style="text-align: center; padding: 32px;">
+      <h2>Проходження квізу</h2>
+      <p>Завантаження питань із Open Trivia DB...</p>
+    </div>
+  `;
+
+  const url = selectedCategory
+    ? `https://opentdb.com/api.php?amount=5&type=multiple&category=${selectedCategory}`
+    : "https://opentdb.com/api.php?amount=5&type=multiple";
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+
+    const questions = data.results.map((item) => {
+      const correct = decodeHtmlEntities(item.correct_answer);
+      const options = [
+        correct,
+        ...item.incorrect_answers.map((ans) => decodeHtmlEntities(ans)),
+      ].sort(() => Math.random() - 0.5);
+
+      return {
+        question: decodeHtmlEntities(item.question),
+        correct,
+        options,
+      };
+    });
+
+    const categoryImage = CATEGORY_IMAGES[selectedCategory] || HOME_BANNER_IMAGE;
+    let currentIndex = 0;
+    let score = 0;
+
+    function showQuestion() {
+      const q = questions[currentIndex];
+      const progressPercent = Math.round(((currentIndex + 1) / questions.length) * 100);
+
+      const optionsHtml = q.options
+        .map(
+          (opt, idx) => `
+          <label class="answer-option" for="spa-opt-${idx}">
+            <input type="radio" id="spa-opt-${idx}" name="spa-answer" value="${opt.replace(/"/g, "&quot;")}" required>
+            <span class="answer-text">${opt}</span>
+            <span class="status-indicator"></span>
+          </label>
+        `
+        )
+        .join("");
+
+      appContainer.innerHTML = `
+        <div style="background: #ffffff; padding: 32px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); max-width: 700px; margin: 0 auto; text-align: center;">
+          <div class="quiz-header" style="text-align: left;">
+            <span class="question-number">Питання ${currentIndex + 1}/${questions.length} | Бали: ${score}</span>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" style="width: ${progressPercent}%;"></div>
+            </div>
+          </div>
+
+          <h2 style="text-align: center;">Поточне питання</h2>
+          <div style="display: flex; justify-content: center; margin: 12px 0;">
+            <canvas id="spa-quiz-timer" width="120" height="120"></canvas>
+          </div>
+
+          <!-- КАРТИНКА КАТЕГОРІЇ  -->
+          <img src="${categoryImage}" alt="Ілюстрація до питання" style="border-radius: 12px;">
+
+          <form id="spa-quiz-form">
+            <p class="question-text" style="text-align: center;">${q.question}</p>
+            <div class="answers-group" style="text-align: left;">${optionsHtml}</div>
+
+            <div style="display: flex; justify-content: center; gap: 10px; margin-top: 16px;">
+              <button type="submit" id="spa-check-btn" style="padding: 8px 16px;">Перевірити відповідь</button>
+              <button type="button" id="spa-next-btn" style="padding: 8px 16px;" disabled>
+                ${currentIndex + 1 < questions.length ? "Наступне питання" : "Завершити квіз"}
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+
+      timerCanvas = appContainer.querySelector("#spa-quiz-timer");
+      timerCtx = timerCanvas ? timerCanvas.getContext("2d") : null;
+      startTimer(q.options.length);
+
+      const spaForm = appContainer.querySelector("#spa-quiz-form");
+      const checkBtn = appContainer.querySelector("#spa-check-btn");
+      const nextBtn = appContainer.querySelector("#spa-next-btn");
+
+      spaForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        stopTimer();
+
+        const checkedRadio = spaForm.querySelector('input[name="spa-answer"]:checked');
+        if (!checkedRadio) return;
+
+        const chosenLabel = checkedRadio.closest(".answer-option");
+        const indicator = chosenLabel.querySelector(".status-indicator");
+        const isCorrect = checkedRadio.value === q.correct;
+
+        if (isCorrect) {
+          score++;
+          chosenLabel.classList.add("is-correct");
+          indicator.textContent = "✓ Правильно";
+        } else {
+          chosenLabel.classList.add("is-incorrect");
+          indicator.textContent = `✗ Неправильно (${q.correct})`;
+        }
+
+        spaForm.querySelectorAll('input[name="spa-answer"]').forEach((r) => (r.disabled = true));
+        checkBtn.disabled = true;
+        nextBtn.disabled = false;
+      });
+
+      nextBtn.addEventListener("click", async () => {
+        stopTimer();
+        currentIndex++;
+        if (currentIndex < questions.length) {
+          showQuestion();
+        } else {
+          const newResult = {
+            date: new Date().toLocaleDateString("uk-UA", {
+              day: "numeric",
+              month: "long",
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            score,
+            total: questions.length,
+          };
+          await addItem(newResult);
+
+          appContainer.innerHTML = `
+            <div class="card" style="max-width: 500px; margin: 0 auto; text-align: center;">
+              <h2>Квіз завершено!</h2>
+              <p style="font-size: 1.2rem; margin: 12px 0;">Твій результат: <strong>${score} / ${questions.length}</strong></p>
+              <p style="color: #2e7d32;">Результат збережено в історію.</p>
+              <div style="margin-top: 16px; display: flex; gap: 12px; justify-content: center;">
+                <a href="#/results" data-link style="padding: 8px 16px;">Переглянути результати →</a>
+                <a href="#/" data-link style="padding: 8px 16px;">На головну</a>
+              </div>
+            </div>
+          `;
+        }
+      });
+    }
+
+    showQuestion();
+  } catch (error) {
+    appContainer.innerHTML = `
+      <div style="text-align: center; padding: 32px;">
+        <h2>Проходження квізу</h2>
+        <p style="color: #c62828;">Не вдалося завантажити питання з API. Перевірте інтернет-з'єднання.</p>
+        <a href="#/" data-link>← Повернутися на головну</a>
+      </div>
+    `;
+  }
+}
+
+// 3. Сторінка історії результатів ("/results")
+async function renderResultsView() {
+  if (!appContainer) return;
+  appContainer.innerHTML = `
+    <section style="margin-bottom: 40px;">
+      <h2>Останні спроби (за часом)</h2>
+      <div class="cards" id="spa-recent-results"><p>Завантаження...</p></div>
+    </section>
+
+    <section>
+      <h2>Найкращі результати</h2>
+      <div class="cards" id="spa-best-results"><p>Завантаження...</p></div>
+    </section>
+  `;
+
+  const items = await getAllItems();
+  const recentContainer = appContainer.querySelector("#spa-recent-results");
+  const bestContainer = appContainer.querySelector("#spa-best-results");
+
+  renderResultsHistory(items, recentContainer, "recent");
+  renderResultsHistory(items, bestContainer, "best");
+}
+
+// 4. Сторінка деталей результату ("/results/:id")
+async function renderResultDetailView(params) {
+  if (!appContainer) return;
+  const items = await getAllItems();
+  const record = items.find((item) => String(item.id) === String(params.id));
+
+  if (!record) {
+    renderNotFoundView(`/results/${params.id}`);
+    return;
+  }
+
+  const percent = calcScorePercent(record.score, record.total);
+  appContainer.innerHTML = `
+    <h2>Деталі спроби #${record.id}</h2>
+    <article class="card" style="max-width: 420px;">
+      <h3>Дата: ${record.date}</h3>
+      <p>Правильних відповідей: <strong>${record.score} з ${record.total}</strong></p>
+      <p>Успішність: <strong>${percent}%</strong></p>
+    </article>
+    <a href="#/results" data-link style="display: inline-block; margin-top: 12px;">← Назад до списку результатів</a>
+  `;
+}
+
+// 5. Сторінка 404
+function renderNotFoundView(path) {
+  if (!appContainer) return;
+  appContainer.innerHTML = `
+    <h2>404 — Сторінку не знайдено</h2>
+    <p>Маршрут <code>${path}</code> не існує.</p>
+    <a href="#/" data-link>← Повернутися на головну</a>
+  `;
+}
+
+// Навігація та обробка hashchange
+function navigate(path) {
+  const targetHash = `#${path}`;
+  if (location.hash === targetHash) {
+    renderRoute();
+  } else {
+    location.hash = targetHash;
+  }
+}
+
+function renderRoute() {
+  stopTimer();
+  const path = location.hash.slice(1) || "/";
+  const match = matchRoute(path);
+
+  if (match) {
+    match.view(match.params);
+  } else {
+    renderNotFoundView(path);
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-link]");
+  if (!link) return;
+
+  event.preventDefault();
+  const href = link.getAttribute("href");
+  const path = href.startsWith("#") ? href.slice(1) : href;
+  navigate(path);
+});
+
+window.addEventListener("hashchange", renderRoute);
+
+// Первинний рендер при завантаженні сторінки
+renderRoute();
