@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "category": "9",
+    "question": "Скільки кольорів у веселці?",
+    "correct_answer": "7",
+    "incorrect_answers": ["5", "6", "8"]
+  },
+  {
+    "id": 2,
+    "category": "9",
+    "question": "Яка планета є третьою від Сонця?",
+    "correct_answer": "Земля",
+    "incorrect_answers": ["Марс", "Венера", "Меркурій"]
+  },
+  {
+    "id": 3,
+    "category": "18",
+    "question": "Що означає абревіатура HTTP?",
+    "correct_answer": "HyperText Transfer Protocol",
+    "incorrect_answers": [
+      "High Tech Transmission Process",
+      "Hyperlink Text Tracking Program",
+      "Host Terminal Transfer Protocol"
+    ]
+  },
+  {
+    "id": 4,
+    "category": "18",
+    "question": "Який статус-код HTTP означає «Ресурс не знайдено»?",
+    "correct_answer": "404",
+    "incorrect_answers": ["200", "301", "500"]
+  },
+  {
+    "id": 5,
+    "category": "22",
+    "question": "Яке місто є столицею Австрії?",
+    "correct_answer": "Відень",
+    "incorrect_answers": ["Берлін", "Прага", "Будапешт"]
+  },
+  {
+    "id": 6,
+    "category": "22",
+    "question": "Яка річка є найдовшою в Україні?",
+    "correct_answer": "Дніпро",
+    "incorrect_answers": ["Дністер", "Південний Буг", "Десна"]
+  },
+  {
+    "id": 7,
+    "category": "23",
+    "question": "У якому році Україна проголосила незалежність?",
+    "correct_answer": "1991",
+    "incorrect_answers": ["1989", "1990", "1996"]
+  },
+  {
+    "id": 8,
+    "category": "23",
+    "question": "Хто був першим президентом незалежної України?",
+    "correct_answer": "Леонід Кравчук",
+    "incorrect_answers": ["Леонід Кучма", "Віктор Ющенко", "Михайло Грушевський"]
+  }
+]

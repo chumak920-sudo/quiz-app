@@ -280,8 +280,8 @@ async function renderQuizView() {
   `;
 
   const url = selectedCategory
-    ? `https://opentdb.com/api.php?amount=5&type=multiple&category=${selectedCategory}`
-    : "https://opentdb.com/api.php?amount=5&type=multiple";
+  ? `/api/questions?category=${selectedCategory}`
+  : "/api/questions";
 
   try {
     const response = await fetch(url);
