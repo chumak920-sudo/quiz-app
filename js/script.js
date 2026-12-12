@@ -25,6 +25,17 @@ function decodeHtmlEntities(text) {
   return textArea.value;
 }
 
+function escapeHtml(str) {
+  const map = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return String(str).replace(/[&<>"']/g, (ch) => map[ch]);
+}
+
 // ============================================================================
 // РОБОТА З INDEXEDDB (Сховище результатів "results")
 // ============================================================================
@@ -101,7 +112,7 @@ function renderResultsHistory(resultsList, container, sortMode = "recent") {
     const card = document.createElement("article");
     card.classList.add("card");
     card.innerHTML = `
-      <h3>Спроба: ${item.date}</h3>
+      <h3>Спроба: ${escapeHtml(item.date)}</h3>
       <p>Результат: <strong>${item.score}/${item.total}</strong> правильних відповідей</p>
       <a href="#/results/${item.id}" data-link>Детальніше →</a>
     `;
@@ -313,14 +324,14 @@ async function renderQuizView() {
       const optionsHtml = q.options
         .map(
           (opt, idx) => `
-          <label class="answer-option" for="spa-opt-${idx}">
-            <input type="radio" id="spa-opt-${idx}" name="spa-answer" value="${opt.replace(/"/g, "&quot;")}" required>
-            <span class="answer-text">${opt}</span>
+            <label class="answer-option" for="spa-opt-${idx}">
+            <input type="radio" id="spa-opt-${idx}" name="spa-answer" value="${escapeHtml(opt)}" required>
+            <span class="answer-text">${escapeHtml(opt)}</span>
             <span class="status-indicator"></span>
-          </label>
-        `
+            </label>
+          `
         )
-        .join("");
+      .join("");
 
       appContainer.innerHTML = `
         <div style="background: #ffffff; padding: 32px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); max-width: 700px; margin: 0 auto; text-align: center;">
@@ -340,7 +351,7 @@ async function renderQuizView() {
           <img src="${categoryImage}" alt="Ілюстрація до питання" style="border-radius: 12px;">
 
           <form id="spa-quiz-form">
-            <p class="question-text" style="text-align: center;">${q.question}</p>
+            <p class="question-text" style="text-align: center;">${escapeHtml(q.question)}</p>
             <div class="answers-group" style="text-align: left;">${optionsHtml}</div>
 
             <div style="display: flex; justify-content: center; gap: 10px; margin-top: 16px;">
@@ -469,7 +480,7 @@ async function renderResultDetailView(params) {
   appContainer.innerHTML = `
     <h2>Деталі спроби #${record.id}</h2>
     <article class="card" style="max-width: 420px;">
-      <h3>Дата: ${record.date}</h3>
+      <h3>Дата: ${escapeHtml(record.date)}</h3>
       <p>Правильних відповідей: <strong>${record.score} з ${record.total}</strong></p>
       <p>Успішність: <strong>${percent}%</strong></p>
     </article>
@@ -482,7 +493,7 @@ function renderNotFoundView(path) {
   if (!appContainer) return;
   appContainer.innerHTML = `
     <h2>404 — Сторінку не знайдено</h2>
-    <p>Маршрут <code>${path}</code> не існує.</p>
+    <p>Маршрут <code>${escapeHtml(path)}</code> не існує.</p>
     <a href="#/" data-link>← Повернутися на головну</a>
   `;
 }
